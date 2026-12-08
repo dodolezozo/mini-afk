@@ -1,38 +1,21 @@
 # mini-afk
 
-Un petit anti-AFK pour Fortnite. Pas de détection d'image : une manette virtuelle fait
-juste un petit mouvement de temps en temps (quelques pas, un coup d'œil avec la caméra),
-parfois un saut ou une danse. Aucun tir, aucun bouton d'action.
+![motivation](motivation.gif)
 
-## Installation
+Un petit anti-AFK pour Fortnite : une manette virtuelle fait un petit mouvement de temps
+en temps (quelques pas, un coup d'œil, parfois un saut ou une danse). Pas de tir.
 
-1. Installer [Python](https://www.python.org/downloads/) (cocher « Add to PATH »).
-2. Installer le pilote [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) (manette virtuelle).
-3. Installer les dépendances :
+## Utilisation
+
+1. Installer [Python](https://www.python.org/downloads/) (cocher « Add to PATH ») et le pilote
+   [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases).
+2. Installer les dépendances :
 
    ```
    pip install vgamepad keyboard numpy
    ```
 
-## Utilisation
+3. Double-cliquer sur `lancer.bat`, puis **DÉMARRER** (ou **F9**). **F10** pour quitter.
 
-Double-cliquer sur `lancer.bat` : seule l'interface s'ouvre, sans invite de commande.
-
-| Touche | Action |
-| ------ | ------ |
-| F9     | marche / arrêt |
-| F10    | quitter |
-
-- **Onglet Bot** : état et bouton DÉMARRER / ARRÊTER.
-- **Onglet Réglages** :
-  - mouvements à activer (marcher, regarder autour, danser, sauter) ;
-  - rythme (pause entre deux mouvements, chances de danse et de saut) — rester appuyé
-    sur − ou + fait défiler la valeur ;
-  - éteindre Fortnite quand le bot a tourné un certain temps ;
-  - fenêtre toujours au premier plan, manette PS4 ou Xbox (au prochain lancement).
-
-Les réglages sont enregistrés dans `mini_config.json`.
-
-Boutons en haut à gauche : rouge = quitter, jaune = réduire, vert = ouvrir / fermer les réglages.
-
-Sans interface : `python mini_afk.py` (console).
+L'onglet **Réglages** permet de choisir les mouvements, leur rythme, d'éteindre Fortnite
+au bout d'un certain temps, de garder la fenêtre au premier plan et de passer en manette Xbox.
