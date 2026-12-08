@@ -60,7 +60,6 @@ _SetStyle.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
 user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
                                 ctypes.c_int, ctypes.c_int, ctypes.c_uint]
 user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
-user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
 
 INTERRUPTEURS = [
     ("MARCHER", "Marcher", "quelques pas de temps en temps"),
@@ -242,7 +241,7 @@ class MiniInterface(tk.Tk):
         self._bloc_fenetre(w)
         self._maj_valeurs()
         self._montrer("bot")
-        self.canvas.bind("<ButtonRelease-1>", lambda ev: self._fin_repetition(), add="+")
+        self.canvas.bind("<ButtonRelease-1>", self._relache)
 
         self.hwnd = None
         self.update_idletasks()
@@ -275,8 +274,11 @@ class MiniInterface(tk.Tk):
         self.after(20, self.deiconify)
 
     def _deplacer(self, ev):
-        user32.ReleaseCapture()
-        user32.SendMessageW(self.hwnd, 0x00A1, 2, 0)                   # WM_NCLBUTTONDOWN, HTCAPTION
+        # Fait à la main : confier le déplacement à Windows (WM_NCLBUTTONDOWN) plante Python,
+        # car tkinter est rappelé pendant que l'appel est en cours.
+        if self._prise is not None:
+            dx, dy = self._prise
+            self.geometry(f"+{ev.x_root - dx}+{ev.y_root - dy}")
 
     def _reduire(self):
         user32.ShowWindow(self.hwnd, 6)                                # SW_MINIMIZE
@@ -298,9 +300,11 @@ class MiniInterface(tk.Tk):
         def clic(ev):
             # Glisser la barre du haut déplace la fenêtre, sauf si on clique sur un bouton
             dessous = self.canvas.find_overlapping(ev.x, ev.y, ev.x, ev.y)
-            if ev.y <= BARRE * e and dessous and dessous[-1] in self.fonds.values():
-                self._deplacer(ev)
+            libre = ev.y <= BARRE * e and dessous and dessous[-1] in self.fonds.values()
+            self._prise = (ev.x_root - self.winfo_x(), ev.y_root - self.winfo_y()) if libre else None
+        self._prise = None
         self.canvas.bind("<Button-1>", clic)
+        self.canvas.bind("<B1-Motion>", self._deplacer)
 
         r, cy, marge = 6.5 * e, 20 * e, 3 * e
         # Le vert ouvre / referme les réglages
@@ -407,6 +411,10 @@ class MiniInterface(tk.Tk):
 
         self.canvas.tag_bind(element, "<Button-1>", debut)
         self._survol(element)
+
+    def _relache(self, ev):
+        self._prise = None
+        self._fin_repetition()
 
     def _fin_repetition(self):
         if self._repetition is not None:

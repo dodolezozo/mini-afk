@@ -19,3 +19,6 @@ en temps (quelques pas, un coup d'œil, parfois un saut ou une danse). Pas de ti
 
 L'onglet **Réglages** permet de choisir les mouvements, leur rythme, d'éteindre Fortnite
 au bout d'un certain temps, de garder la fenêtre au premier plan et de passer en manette Xbox.
+
+Quand une nouvelle version est publiée (numéro de `version.txt` plus grand sur GitHub),
+un bouton **Mettre à jour** apparaît en haut à droite.
