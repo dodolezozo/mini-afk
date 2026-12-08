@@ -2,8 +2,12 @@
 
 import base64
 import ctypes
+import os
 import struct
+import subprocess
 import sys
+import threading
+import time
 import zlib
 import tkinter as tk
 from tkinter import messagebox
@@ -16,6 +20,7 @@ except Exception:
 try:
     import numpy as np
     import mini_afk as bot
+    import mise_a_jour
 except Exception as e:      # ex. pilote ViGEmBus absent
     racine = tk.Tk()
     racine.withdraw()
@@ -246,6 +251,7 @@ class MiniInterface(tk.Tk):
 
         bot.demarrer()
         self._rafraichir()
+        threading.Thread(target=self._surveiller_maj, daemon=True).start()
 
     # ----- fenêtre sans la barre Windows -----
     def _sans_bordure(self):
@@ -307,6 +313,55 @@ class MiniInterface(tk.Tk):
             self.images[f"feu{i}"] = self.morceau(x0, y0, x0 + cote, y0 + cote, lambda z, c=couleur: disque(
                 z, cx - int(x0), cy - int(y0), r, c, ombre=False))
             self.cliquable(self.pose(x0, y0, f"feu{i}"), action)
+
+        # Bouton « Mettre à jour », à droite : caché tant que GitHub n'a rien de plus récent
+        lw, lh = 104 * e, 22 * e
+        x0, y0 = w - 18 * e - lw, cy - lh / 2
+        self.images["maj"] = self.morceau(x0 - marge, y0 - marge, x0 + lw + marge, y0 + lh + marge,
+                                          lambda z: capsule(z, marge, marge, marge + lw, marge + lh, e, True))
+        self.bouton_maj = (self.pose(x0 - marge, y0 - marge, "maj"),
+                           self.texte(x0 + lw / 2, cy, "Mettre à jour", 10, HEX_SOMBRE, gras=True, ancre="center"))
+        for element in self.bouton_maj:
+            self.canvas.itemconfigure(element, state="hidden")
+            self.cliquable(element, self._mettre_a_jour)
+        self.maj_disponible = False
+        self.maj_en_cours = False
+
+    # ----- mise à jour -----
+    def _surveiller_maj(self):
+        """Regarde version.txt sur GitHub au lancement, puis toutes les 30 minutes."""
+        while not self.maj_disponible:
+            self.maj_disponible = mise_a_jour.disponible()      # affiché par _rafraichir
+            time.sleep(1800)
+
+    def _mettre_a_jour(self):
+        if self.maj_en_cours:
+            return
+        self.maj_en_cours = True
+        self.canvas.itemconfigure(self.bouton_maj[1], text="Installation…")
+        resultat = []
+
+        def travail():
+            try:
+                mise_a_jour.mettre_a_jour()
+                resultat.append(None)
+            except Exception as e:
+                resultat.append(e)
+
+        def suivre():
+            if not resultat:
+                self.after(200, suivre)
+            elif resultat[0] is None:
+                # Relance mini-afk sur la nouvelle version
+                subprocess.Popen([sys.executable, os.path.abspath(__file__)], cwd=mise_a_jour.DOSSIER)
+                bot.quitter()
+            else:
+                self.maj_en_cours = False
+                self.canvas.itemconfigure(self.bouton_maj[1], text="Mettre à jour")
+                messagebox.showerror("mini-afk", f"La mise à jour a échoué :\n\n{resultat[0]}", parent=self)
+
+        threading.Thread(target=travail, daemon=True).start()
+        suivre()
 
     # ----- outils -----
     def px(self, taille):
@@ -512,6 +567,9 @@ class MiniInterface(tk.Tk):
             self.canvas.itemconfigure(self.t_etat, text="●  Arrêté", fill=HEX_IVOIRE)
             self.canvas.itemconfigure(self.i_bouton, image=self.images["boutonTrue"])
             self.canvas.itemconfigure(self.t_bouton, text="DÉMARRER", fill=HEX_SOMBRE)
+        if self.maj_disponible and self.canvas.itemcget(self.bouton_maj[0], "state") == "hidden":
+            for element in self.bouton_maj:
+                self.canvas.itemconfigure(element, state="normal")
         dernier = bot.derniere_action or "aucun pour l'instant"
         reste = bot.temps_restant()
         if reste is None:
